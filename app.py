@@ -1,44 +1,53 @@
 
 import streamlit as st
 import pandas as pd
+from decimal import Decimal, InvalidOperation
 
 st.set_page_config(
     page_title="Compras de Supermercado",
     page_icon="🛒",
     layout="centered",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="collapsed"
 )
 
+# VISUAL RESPONSIVO PARA CELULAR
 st.markdown("""
 <style>
-.stApp {background:#f5f7fb;}
-.block-container {
-    max-width:850px;
-    padding-top:1.2rem;
-    padding-bottom:2rem;
+.stApp {
+    background: #f5f7fb;
 }
-h1,h2,h3 {color:#172033;}
+.block-container {
+    max-width: 850px;
+    padding-top: 1.2rem;
+    padding-bottom: 2rem;
+}
+h1, h2, h3 {
+    color: #172033;
+}
 div.stButton > button,
 div.stFormSubmitButton > button {
-    min-height:46px;
-    border-radius:10px;
-    font-weight:600;
-    width:100%;
+    min-height: 46px;
+    border-radius: 10px;
+    font-weight: 600;
+    width: 100%;
 }
 div[data-testid="stTextInput"] input {
-    min-height:44px;
+    min-height: 44px;
 }
 @media(max-width:600px) {
     .block-container {
-        padding-left:.8rem;
-        padding-right:.8rem;
+        padding-left: .8rem;
+        padding-right: .8rem;
     }
-    h1 {font-size:1.65rem;}
+    h1 {
+        font-size: 1.65rem;
+    }
 }
 </style>
 """, unsafe_allow_html=True)
 
 
+# INICIALIZAÇÃO
 if "itens" not in st.session_state:
     st.session_state.itens = []
 
@@ -46,7 +55,9 @@ if "editando" not in st.session_state:
     st.session_state.editando = None
 
 
+# FORMATAÇÃO DE MOEDA
 def moeda(valor):
+    valor = Decimal(str(valor))
     return (
         f"R$ {valor:,.2f}"
         .replace(",", "X")
@@ -55,22 +66,28 @@ def moeda(valor):
     )
 
 
+# CONVERTE VALOR COM VÍRGULA
 def ler_valor(texto):
+
     texto = texto.strip().replace("R$", "").replace(" ", "")
 
     if not texto:
         return None
 
-    if "," in texto:
-        texto = texto.replace(".", "").replace(",", ".")
-
     try:
-        return float(texto)
-    except ValueError:
+        if "," in texto:
+            texto = texto.replace(".", "")
+            texto = texto.replace(",", ".")
+
+        return Decimal(texto)
+
+    except InvalidOperation:
         return None
 
 
+# CONVERTE QUANTIDADE
 def ler_quantidade(texto):
+
     texto = texto.strip()
 
     if not texto:
@@ -78,14 +95,22 @@ def ler_quantidade(texto):
 
     try:
         quantidade = int(texto)
-        return quantidade if quantidade > 0 else None
+
+        if quantidade > 0:
+            return quantidade
+
+        return None
+
     except ValueError:
         return None
 
 
+# TÍTULO
 st.title("🛒 Compras de Supermercado")
-st.caption("Controle suas compras e acompanhe o total.")
+st.caption("Controle suas compras e acompanhe o valor total.")
 
+
+# CADASTRO
 st.subheader("Adicionar mercadoria")
 
 with st.form("form_produto", clear_on_submit=True):
@@ -124,12 +149,13 @@ with st.form("form_produto", clear_on_submit=True):
             st.error("Informe o nome da mercadoria.")
 
         elif valor is None or valor <= 0:
-            st.error("Informe um valor válido. Exemplo: 6,00.")
+            st.error("Informe um valor válido. Exemplo: 2,59.")
 
         elif quantidade is None:
             st.error("Informe uma quantidade maior que zero.")
 
         else:
+
             st.session_state.itens.append({
                 "nome": nome.strip(),
                 "valor": valor,
@@ -141,8 +167,10 @@ with st.form("form_produto", clear_on_submit=True):
 
 
 st.divider()
-st.subheader("Lista de compras")
 
+
+# LISTA DE COMPRAS
+st.subheader("Lista de compras")
 
 if not st.session_state.itens:
 
@@ -151,7 +179,7 @@ if not st.session_state.itens:
 else:
 
     linhas = []
-    total_geral = 0
+    total_geral = Decimal("0.00")
 
     for item in st.session_state.itens:
 
@@ -173,6 +201,8 @@ else:
         use_container_width=True
     )
 
+
+    # TOTAL GERAL
     st.markdown("### Total da compra")
 
     st.markdown(
@@ -182,7 +212,7 @@ else:
         border:1px solid #dfe5ee;
         border-radius:14px;
         padding:18px 20px;
-        font-size:1.7rem;
+        font-size:1.8rem;
         font-weight:800;
         color:#16803c;
         text-align:right;">
@@ -192,6 +222,8 @@ else:
         unsafe_allow_html=True
     )
 
+
+    # GERENCIAR PRODUTOS
     st.divider()
     st.subheader("Gerenciar mercadorias")
 
@@ -204,7 +236,9 @@ else:
             c1, c2 = st.columns([3, 2])
 
             with c1:
+
                 st.markdown(f"**{item['nome']}**")
+
                 st.caption(
                     f"{moeda(item['valor'])} × "
                     f"{item['quantidade']} = **{moeda(subtotal)}**"
@@ -215,17 +249,28 @@ else:
                 b1, b2 = st.columns(2)
 
                 with b1:
-                    if st.button("✏️ Editar", key=f"editar_{i}"):
+
+                    if st.button(
+                        "✏️ Editar",
+                        key=f"editar_{i}"
+                    ):
+
                         st.session_state.editando = i
                         st.rerun()
 
                 with b2:
-                    if st.button("🗑️ Excluir", key=f"excluir_{i}"):
+
+                    if st.button(
+                        "🗑️ Excluir",
+                        key=f"excluir_{i}"
+                    ):
+
                         st.session_state.itens.pop(i)
                         st.session_state.editando = None
                         st.rerun()
 
 
+    # EDIÇÃO
     if st.session_state.editando is not None:
 
         i = st.session_state.editando
@@ -247,13 +292,15 @@ else:
                 e1, e2 = st.columns(2)
 
                 with e1:
+
                     novo_valor_texto = st.text_input(
                         "Valor da unidade (R$)",
-                        value=moeda(item["valor"]).replace("R$ ", ""),
+                        value=f"{item['valor']:.2f}".replace(".", ","),
                         placeholder="0,00"
                     )
 
                 with e2:
+
                     nova_quantidade_texto = st.text_input(
                         "Quantidade",
                         value=str(item["quantidade"]),
@@ -274,20 +321,25 @@ else:
                 if salvar:
 
                     novo_valor = ler_valor(novo_valor_texto)
+
                     nova_quantidade = ler_quantidade(
                         nova_quantidade_texto
                     )
 
                     if not novo_nome.strip():
+
                         st.error("Informe o nome da mercadoria.")
 
                     elif novo_valor is None or novo_valor <= 0:
+
                         st.error("Informe um valor válido.")
 
                     elif nova_quantidade is None:
+
                         st.error("Informe uma quantidade válida.")
 
                     else:
+
                         st.session_state.itens[i] = {
                             "nome": novo_nome.strip(),
                             "valor": novo_valor,
@@ -298,10 +350,12 @@ else:
                         st.rerun()
 
                 if cancelar:
+
                     st.session_state.editando = None
                     st.rerun()
 
 
+    # LIMPAR LISTA
     st.divider()
 
     if st.button("🧹 Limpar lista e começar outra compra"):
@@ -312,6 +366,6 @@ else:
 
 
 st.caption(
-    "Os dados ficam apenas durante a sessão do aplicativo. "
-    "Não utiliza banco de dados."
+    "Aplicativo sem banco de dados. "
+    "Os itens ficam apenas durante a sessão."
 )
